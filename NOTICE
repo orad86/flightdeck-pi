@@ -1,0 +1,12 @@
+NOT FOR PRIMARY NAVIGATION
+
+This software is a situational-awareness and training aid. It is not certified
+avionics and must not be used as a primary means of navigation, terrain or
+traffic avoidance, or for any decision affecting the safety of flight. Its
+navigation data, terrain model and alerts may be incomplete, outdated or wrong.
+Always use certified instruments, current official aeronautical publications,
+and your own judgement.
+
+The code is licensed under the MIT License (see LICENSE). Bundled third-party
+components and data keep their own licences: see THIRD_PARTY_NOTICES.md and
+DATA-SOURCES.md.

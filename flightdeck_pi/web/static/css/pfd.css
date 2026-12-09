@@ -1,0 +1,206 @@
+/* css/pfd.css — Status IMU readout + PFD pane (EADI/EHSI, knobs, FD mode panel). Loaded in index.html order (see css/base.css). */
+
+/* ============================ IMU box (Status tab, text only) ============================ */
+/* The graphical attitude moved to the PFD tab; the Status IMU box is now just a
+   readout table (six pods). */
+.imu-card {
+  width: 100%;
+}
+
+/* Prevent the "IMU logged" readout from shifting layout when shown. */
+#ro-imu-bytes[hidden] {
+  display: none;
+}
+
+/* ============================ PFD tab (EADI + EHSI) ============================ */
+/* Centred column: EADI over EHSI, then the flight-director mode panel. The knobs
+   (ALT/VS on the EADI, HDG/CRS on the EHSI) and the active-nav data block are
+   absolutely-positioned overlays on each instrument. Canvases are sized in logical px
+   in pfd-tab.js (buffer is DPR-scaled). */
+.pfd-wrap {
+  width: 100%;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+/* Instrument wrapper: a positioning context so the knobs + nav block sit over the
+   dark canvas corners. Sized to the canvas by its content. */
+.inst {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+#eadi-canvas,
+#ehsi-canvas {
+  display: block;
+  max-width: 100%;
+  border-radius: 12px;
+  background: var(--pod-bg-2);
+  box-shadow: var(--shadow-pod);
+}
+
+/* One knob panel for all four mode-control references, under the mode panel. */
+.knob-panel {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Round mode-control knobs (value + −/+). */
+.knob {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, #232b36, #10151c 72%);
+  border: 1px solid var(--pod-line);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  gap: 1px;
+}
+.knob-k {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+.knob-hdg .knob-k {
+  color: #27d3ff;
+}
+.knob-crs .knob-k {
+  color: #e85cff;
+}
+.knob-alt .knob-k {
+  color: #27d3ff;
+}
+.knob-vs .knob-k {
+  color: #f0b429;
+}
+/* NAV/OBS mode: the course knob matches the green needles (magenta = FMS only). */
+.pfd-wrap.is-nav .knob-crs .knob-k {
+  color: #2fd07a;
+}
+.knob-v {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--pod-text);
+  font-variant-numeric: tabular-nums;
+}
+.knob-btns {
+  display: flex;
+  gap: 4px;
+  margin-top: 1px;
+}
+.knob-btn {
+  width: 24px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1px solid var(--pod-line);
+  background: linear-gradient(180deg, #2a3440, #171d25);
+  color: #f5f8fb;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+}
+.knob-btn:hover {
+  background: linear-gradient(180deg, #334050, #1d2530);
+}
+.knob-btn:active {
+  transform: translateY(1px);
+}
+/* FMS mode locks the course knob to the flight plan — dim it. */
+.knob.is-locked {
+  opacity: 0.5;
+}
+.knob-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.knob-btn:disabled:hover {
+  background: linear-gradient(180deg, #2a3440, #171d25);
+}
+
+/* Flight-director mode panel (under the EHSI): lateral | vertical segments + FD master. */
+.fd-panel {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.fd-seg {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--pod-bg);
+  border: 1px solid var(--pod-line);
+  border-radius: 999px;
+}
+.fd-btn {
+  appearance: none;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--pod-dim);
+  padding: 5px 14px;
+  border-radius: 999px;
+  transition:
+    background 0.16s,
+    color 0.16s,
+    box-shadow 0.16s;
+}
+.fd-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* Armed (mode selected, FD off) = outlined; active (FD engaged) = filled green. */
+.fd-btn.is-armed {
+  color: var(--pod-text);
+  box-shadow: inset 0 0 0 1px var(--pod-line);
+}
+.fd-lat.is-active {
+  background: #2fd07a;
+  color: #06210f;
+}
+.fd-vert.is-active {
+  background: #2fd07a;
+  color: #06210f;
+}
+/* The active vertical VNAV mode is amber (glideslope), matching the deviation needle. */
+.fd-vert.is-active[data-fd-vert="vnav"] {
+  background: #f0b429;
+  color: #241800;
+}
+.fd-master {
+  background: var(--pod-bg);
+  border: 1px solid var(--pod-line);
+  padding: 8px 18px;
+  color: var(--pod-dim);
+}
+.fd-master.is-active {
+  background: #27d3ff;
+  color: #062430;
+  border-color: #27d3ff;
+}

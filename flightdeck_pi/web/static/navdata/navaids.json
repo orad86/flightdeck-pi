@@ -1,0 +1,102 @@
+[
+ {
+  "ident": "BGN",
+  "lat": 32.009976,
+  "lon": 34.872417,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "navaid"
+ },
+ {
+  "ident": "BSA",
+  "lat": 31.283082,
+  "lon": 34.719172,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "navaid"
+ },
+ {
+  "ident": "LOT",
+  "lat": 29.60508000000001,
+  "lon": 34.972286,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "navaid"
+ },
+ {
+  "ident": "MZD",
+  "lat": 31.326898,
+  "lon": 35.389655,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "navaid"
+ },
+ {
+  "ident": "NAT",
+  "lat": 32.330881,
+  "lon": 34.967123,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "navaid"
+ },
+ {
+  "ident": "OVD",
+  "lat": 29.961063,
+  "lon": 34.940463,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "navaid"
+ },
+ {
+  "ident": "RAM",
+  "lat": 29.750709,
+  "lon": 35.016847,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "navaid"
+ },
+ {
+  "ident": "RMN",
+  "lat": 30.782138,
+  "lon": 34.686047,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "navaid"
+ },
+ {
+  "ident": "ROP",
+  "lat": 32.978862,
+  "lon": 35.57083,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "navaid"
+ },
+ {
+  "ident": "ZFR",
+  "lat": 30.55583,
+  "lon": 35.157898,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "navaid"
+ }
+]

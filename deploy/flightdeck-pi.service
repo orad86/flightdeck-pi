@@ -1,0 +1,55 @@
+# systemd unit for FlightDeck Pi + hotspot appliance.
+#
+# This is a TEMPLATE: scripts/install.sh substitutes __INSTALL_DIR__ and
+# __EXEC__ with real paths and installs the result to
+# /etc/systemd/system/flightdeck-pi.service.
+
+[Unit]
+Description=FlightDeck Pi + WiFi hotspot
+# Start once the network (the AP) is up.
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=__INSTALL_DIR__
+Environment=GNSS_CONFIG=/etc/flightdeck-pi/config.yaml
+ExecStart=__EXEC__ --config /etc/flightdeck-pi/config.yaml
+
+# Keep the appliance running unattended.
+Restart=on-failure
+RestartSec=3
+
+# Recording integrity: on stop, the logger is the last thread to finish and
+# drains the queue to disk. Give it room before systemd sends SIGKILL.
+TimeoutStopSec=30
+
+# Least privilege: a dedicated system user. install.sh adds it to `dialout`
+# (the GNSS receiver /dev/ttyACM* and the IMU /dev/ttyUSB*) and `plugdev`.
+# Ports 8080 and 10110 are above 1024, so no capabilities are needed.
+User=flightdeck
+Group=flightdeck
+
+# Sandbox. The whole filesystem is read-only to the service except the paths
+# it must write: recordings + runtime state, the external USB mount (the "-"
+# means "fine if it doesn't exist yet") and the pre-tiled charts folder (the UI
+# can delete a chart). If you change logging.external_mount or
+# logging.state_file in config.yaml, add those paths with a drop-in:
+#   sudo systemctl edit flightdeck-pi   ->  [Service] ReadWritePaths=/your/path
+ReadWritePaths=/var/lib/flightdeck-pi -/media/usb __INSTALL_DIR__/flightdeck_pi/web/static/charts
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+# No PrivateDevices: the service needs the USB serial devices.
+
+[Install]
+WantedBy=multi-user.target

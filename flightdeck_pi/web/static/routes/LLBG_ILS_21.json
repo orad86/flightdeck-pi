@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "LLBG_ILS_21",
+  "name": "LLBG ILS 21",
+  "type": "approach",
+  "airport": "LLBG",
+  "points": [
+    {
+      "ident": "AF1",
+      "lat": 32.1232971,
+      "lon": 34.9673333,
+      "altFt": 2600
+    },
+    {
+      "ident": "RW21",
+      "lat": 32.0146834,
+      "lon": 34.8979983,
+      "altFt": 134
+    }
+  ],
+  "runway": "21"
+}

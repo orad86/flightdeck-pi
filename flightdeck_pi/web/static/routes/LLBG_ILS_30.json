@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "LLBG_ILS_30",
+  "name": "LLBG ILS 30",
+  "type": "approach",
+  "airport": "LLBG",
+  "points": [
+    {
+      "ident": "AF1",
+      "lat": 31.9252539,
+      "lon": 35.0365554,
+      "altFt": 3200
+    },
+    {
+      "ident": "RW30",
+      "lat": 32.0014757,
+      "lon": 34.8913557,
+      "altFt": 130
+    }
+  ],
+  "runway": "30"
+}

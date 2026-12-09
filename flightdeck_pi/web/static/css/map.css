@@ -1,0 +1,549 @@
+/* css/map.css — Map pane: HUD, annunciator, toolbar, flyouts, object lists, markers. Loaded in index.html order (see css/base.css). */
+
+/* ============================ Map tab ============================ */
+.map-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 420px;
+}
+#navmap {
+  position: absolute;
+  inset: 0;
+  background: var(--panel-2);
+  z-index: 0;
+}
+#navmap.adding-wp {
+  cursor: crosshair;
+}
+
+/* Track-up (map-rotate.js, ADR-0037): the map container is rotated, so the
+   wrap clips the oversized square, and the Leaflet controls sit in an upright
+   host above it. Labels are turned back by the map's bearing about the
+   marker's anchor (the icon centre), so they stay readable and keep their
+   place beside the symbol. Symbols with a direction (ownship, traffic) turn
+   with the map. */
+.map-wrap {
+  overflow: hidden;
+}
+.map-ctrl-host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: transparent;
+  overflow: visible;
+  pointer-events: none;
+}
+.mk-upright {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+#navmap.is-rotated .mk-upright,
+#navmap.is-rotated .tfc-tag {
+  rotate: calc(-1 * var(--map-bearing, 0deg));
+}
+/* The traffic tag sits 30px right of a 26px symbol, vertically centred on it:
+   turn it about the symbol centre (13px from the symbol's left = -17px here,
+   and its own top edge, which its translateY(-50%) puts at the centre line). */
+.tfc-tag {
+  transform-origin: -17px 0;
+}
+
+/* Recording frame: green while recording, red while stopped. A non-interactive
+   overlay so it never blocks the map. */
+.map-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1200;
+  border: 3px solid var(--rec);
+  box-shadow: inset 0 0 12px rgba(229, 52, 28, 0.35);
+  transition:
+    border-color 0.3s,
+    box-shadow 0.3s;
+}
+.map-wrap.rec-on::after {
+  border-color: var(--good);
+  box-shadow: inset 0 0 12px rgba(31, 157, 87, 0.35);
+}
+
+/* Leaflet control + zoom restyle to match the theme. */
+.leaflet-bar {
+  border: none !important;
+  box-shadow: var(--shadow) !important;
+  border-radius: var(--radius-sm) !important;
+  overflow: hidden;
+}
+.leaflet-bar a {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: var(--ink) !important;
+  border-bottom: 1px solid var(--line) !important;
+  width: 34px !important;
+  height: 34px !important;
+  line-height: 34px !important;
+  font-size: 18px !important;
+}
+.leaflet-bar a:hover {
+  background: #fff !important;
+  color: var(--accent) !important;
+}
+
+/* Instruments HUD overlay — anchored at the BOTTOM so it never covers the track. */
+.hud {
+  position: absolute;
+  bottom: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  background: linear-gradient(180deg, rgba(18, 22, 29, 0.94), rgba(11, 14, 19, 0.94));
+  border: 1px solid var(--pod-line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-pod);
+  backdrop-filter: blur(4px);
+}
+.hud-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 60px;
+  padding: 0 8px;
+}
+.hud-item + .hud-item {
+  border-left: 1px solid var(--pod-line);
+}
+.hud-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--pod-dim);
+}
+.hud-value {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.1;
+  color: var(--pod-text);
+  font-variant-numeric: tabular-nums;
+}
+.hud-unit {
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  color: var(--pod-dim);
+}
+
+/* Advisory annunciator — terrain (and later traffic) cautions & warnings, driven
+   by alerts.js. Top-centre, clear of the toolbar; amber caution / red warning per
+   the TAWS/TCAS colour convention. Non-interactive so it never blocks the map. */
+.annunciator {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1100;
+  pointer-events: none;
+  padding: 8px 18px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  box-shadow: var(--shadow-pod);
+  white-space: nowrap;
+}
+.annunciator[hidden] {
+  display: none;
+}
+.annunciator.is-caution {
+  background: var(--warn);
+  border-color: #b87d00;
+  color: #1a1400;
+}
+.annunciator.is-warning {
+  background: var(--rec);
+  border-color: #9c1c0e;
+  color: #fff;
+  animation: annunFlash 0.9s steps(1) infinite; /* blink like a master warning */
+}
+@keyframes annunFlash {
+  50% {
+    background: #7a1206;
+  }
+}
+
+/* Terrain layer legend (Basemap flyout): colour = terrain height vs your altitude. */
+.terrain-legend {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-dim);
+}
+.terrain-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.terrain-legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  display: inline-block;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+/* Control families toolbar (left edge). */
+.map-toolbar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
+}
+.tool {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-dim);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.tool svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tool:hover {
+  background: var(--panel-2);
+  color: var(--ink);
+}
+.tool.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* Flyouts: open next to the toolbar, one at a time. */
+.flyout {
+  position: absolute;
+  top: 12px;
+  left: 66px;
+  z-index: 1000;
+  min-width: 220px;
+  max-width: min(84vw, 340px);
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translateX(-6px) scale(0.98);
+  transform-origin: left top;
+  pointer-events: none;
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease;
+}
+.flyout.is-open {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.flyout-wide {
+  min-width: 286px;
+}
+.flyout-title {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 10px;
+}
+.flyout-sub {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.flyout-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.flyout-head .flyout-title {
+  flex: 1;
+  margin: 0;
+}
+.flyout-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+.ff {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink-faint);
+}
+.layers-actions {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.layers-actions .btn {
+  flex: 1;
+  white-space: nowrap;
+}
+.mc-color {
+  width: 44px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+  cursor: pointer;
+}
+
+/* ============== Object lists (Basemap + Layers flyouts) ============== */
+.lp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lp-empty {
+  color: var(--ink-faint);
+  font-size: 12px;
+  font-style: italic;
+}
+.lp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 7px 9px;
+}
+.lp-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  cursor: pointer;
+  font-size: 13px;
+  overflow: hidden;
+}
+.lp-name:hover {
+  color: var(--accent);
+}
+.lp-meta {
+  color: var(--ink-faint);
+  font-size: 11px;
+  font-family: var(--font-mono);
+}
+.lp-sym {
+  font-size: 18px;
+  width: 18px;
+  text-align: center;
+  text-shadow: 0 0 2px #fff;
+}
+.lp-radio {
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--ink-faint);
+  padding: 2px 4px;
+}
+.lp-radio.is-selected {
+  color: var(--accent);
+}
+.lp-opacity {
+  width: 70px;
+  flex: none;
+}
+.lp-icon-btn {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 7px;
+  padding: 3px 7px;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.lp-icon-btn:hover {
+  border-color: var(--accent);
+}
+.lp-input {
+  width: 100%;
+  background: var(--panel-2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 14px;
+}
+
+/* On/off eye toggle per object. */
+.lp-eye.is-on {
+  color: var(--good);
+  border-color: rgba(31, 157, 87, 0.4);
+}
+.lp-eye.is-off {
+  color: var(--ink-faint);
+}
+
+/* Type badge: WPT / RTE / TRK. */
+.obj-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+}
+.obj-route {
+  color: var(--warn);
+  border-color: rgba(217, 148, 0, 0.4);
+}
+.obj-track {
+  color: var(--rec);
+  border-color: rgba(229, 52, 28, 0.4);
+}
+
+/* Inline object editor (within a list row). */
+.lp-edit {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.lp-edit-row {
+  display: flex;
+  gap: 8px;
+}
+.lp-edit-row .ff {
+  flex: 1;
+}
+
+/* ============================ Map markers ============================ */
+.ownship,
+.waypoint {
+  background: transparent;
+  border: none;
+}
+.ownship-glyph {
+  display: block;
+  transform-origin: 50% 50%;
+  transition: transform 0.3s ease;
+  color: var(--accent);
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.55));
+}
+.wp-symbol {
+  display: block;
+  font-size: 20px;
+  line-height: 1;
+  text-align: center;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 3px #fff;
+}
+.wp-label {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-ui);
+  color: var(--ink);
+  text-align: center;
+  white-space: nowrap;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 3px #fff;
+}
+
+/* ============================ Responsive ============================ */
+@media (max-width: 560px) {
+  .status-wrap {
+    padding: 12px;
+  }
+  .pod-value {
+    font-size: 28px;
+  }
+  .readouts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .readouts-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .rec-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .field {
+    width: 100%;
+  }
+  .select {
+    width: 100%;
+  }
+  /* Toolbar docks to the top on phones (the HUD owns the bottom). */
+  .map-toolbar {
+    top: max(10px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    flex-direction: row;
+  }
+  .flyout {
+    top: 64px;
+    left: 50%;
+    max-height: calc(100% - 150px);
+    transform: translateX(-50%) translateY(-6px) scale(0.98);
+    transform-origin: top center;
+  }
+  .flyout.is-open {
+    transform: translateX(-50%);
+  }
+  .hud-value {
+    font-size: 18px;
+  }
+}

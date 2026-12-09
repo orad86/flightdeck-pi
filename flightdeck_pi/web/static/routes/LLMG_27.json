@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "LLMG_27",
+  "name": "LLMG 27",
+  "type": "approach",
+  "airport": "LLMG",
+  "points": [
+    {
+      "ident": "AF1",
+      "lat": 32.595949,
+      "lon": 35.298705,
+      "altFt": 1125
+    },
+    {
+      "ident": "RW27",
+      "lat": 32.59696,
+      "lon": 35.237819,
+      "altFt": 170
+    }
+  ],
+  "runway": "27"
+}

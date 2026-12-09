@@ -1,0 +1,38 @@
+# CodeQL static analysis of the Python backend and the browser JavaScript.
+# Runs on pushes to main, on pull requests, and weekly (new queries land often).
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    # Code scanning on a private repository needs GitHub's paid code-security add-on;
+    # without it every run fails. It turns on by itself once the repository is public.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, javascript-typescript]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          # Minified third-party bundles aren't ours to fix.
+          config: |
+            paths-ignore:
+              - flightdeck_pi/web/static/vendor
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:${{ matrix.language }}

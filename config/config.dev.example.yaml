@@ -1,0 +1,33 @@
+# Development config for a laptop (macOS or Linux): run the full pipeline,
+# including an optional USB IMU, without the Pi. Copy it and adjust:
+#
+#   cp config/config.dev.example.yaml config/config.dev.yaml
+#   flightdeck-pi --config config/config.dev.yaml
+#
+# config/config.dev.yaml is gitignored. Without hardware, use
+# `python scripts/run_dev.py` instead (Simulator/Playback, no serial port).
+
+serial:
+  # "auto" picks the ZED-F9P (/dev/cu.usbmodem* on macOS, /dev/ttyACM* on
+  # Linux); set an explicit path if auto-detect picks the wrong device.
+  port: auto
+  baud: 115200
+
+logging:
+  # Write logs under the repo (gitignored) when developing locally.
+  internal_dir: ./logs
+  autostart: false  # don't auto-record on dev; start from the UI
+
+web:
+  host: 127.0.0.1  # localhost only; no hotspot needed on a laptop
+  port: 8080
+
+imu_serial:
+  enabled: true
+  # "auto" finds the FTDI adapter (/dev/cu.usbserial-* on macOS,
+  # /dev/ttyUSB* on Linux); pin a path if several USB serials are attached.
+  port: auto
+  baud: 115200
+
+imu_logging:
+  mode: unified

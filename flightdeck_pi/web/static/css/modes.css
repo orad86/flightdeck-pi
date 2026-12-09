@@ -1,0 +1,189 @@
+/* css/modes.css — operating modes: mode switcher, simulator panel, play-bar. Loaded in index.html order (see css/base.css). */
+
+/* ===================== Operating modes (ADR-0014) ===================== */
+/* Status-tab mode switcher + simulator panel + playback play-bar. */
+
+.mode-switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.mode-btn {
+  flex: 1;
+  appearance: none;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  color: var(--ink-dim);
+  padding: 8px 14px;
+  border-radius: 999px;
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+.mode-btn:hover {
+  color: var(--ink);
+}
+.mode-btn.is-active {
+  background: var(--ink);
+  color: #fff;
+}
+.mode-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+/* Playback: import a recording from the device. */
+.rec-import {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.pb-import-status {
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+/* Floating simulator panel (ADR-0015): a draggable card so the controls can sit
+   over the PFD/Map. Shown only in Simulator mode; position persists in localStorage. */
+.sim-float {
+  position: fixed;
+  z-index: 1500;
+  top: 72px;
+  right: 20px;
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pod);
+  overflow: hidden;
+}
+.sim-float[hidden] {
+  display: none;
+}
+.sim-float-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.sim-float-head:active {
+  cursor: grabbing;
+}
+.sim-float-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+.sim-float-min {
+  margin-left: auto;
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink-dim);
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+.sim-float-min:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.sim-float-body {
+  padding: 12px;
+}
+.sim-float.is-min .sim-float-body {
+  display: none;
+}
+.sim-pods {
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 12px;
+}
+.sim-pods .pod {
+  padding: 9px 8px 7px;
+}
+.sim-pods .pod-value {
+  font-size: 24px;
+}
+
+/* Simulator controls. */
+.sim-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.sim-ctl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sim-ctl-k {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+.sim-ctl-k b {
+  font-family: var(--font-mono);
+  color: var(--ink);
+  font-weight: 700;
+}
+.sim-ctl input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+/* Playback play-bar. */
+.field-grow {
+  flex: 1;
+  min-width: 200px;
+}
+.pb-transport {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.pb-btn {
+  width: 46px;
+  min-width: 46px;
+  height: 40px;
+  padding: 0;
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.pb-scrub {
+  flex: 1;
+  accent-color: var(--accent);
+}
+.pb-time {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-dim);
+  min-width: 44px;
+  text-align: center;
+}

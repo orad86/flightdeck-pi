@@ -1,0 +1,38 @@
+# systemd unit: localhost HTTP server for dump1090's aircraft.json.
+#
+# This is a TEMPLATE: scripts/setup-adsb.sh substitutes __PYTHON__ with the
+# system python3 and installs the result to
+# /etc/systemd/system/dump1090-json.service.
+#
+# dump1090(-fa) writes JSON files but does not serve them over HTTP. This tiny
+# static server exposes /run/dump1090 on 127.0.0.1:8081, so the datalogger's
+# AdsbReader can poll http://127.0.0.1:8081/data/aircraft.json. Bound to
+# localhost only — it is never reachable from the hotspot subnet. dump1090
+# writes aircraft.json atomically (temp file + rename), so reads are never torn.
+
+[Unit]
+Description=dump1090 aircraft.json HTTP server (localhost:8081)
+After=dump1090.service
+# Tie this server's lifecycle to the decoder.
+BindsTo=dump1090.service
+
+[Service]
+Type=simple
+ExecStart=__PYTHON__ -m http.server 8081 --bind 127.0.0.1 --directory /run/dump1090
+Restart=on-failure
+RestartSec=3
+# A static file server needs no identity: a throwaway user per start, and a
+# read-only view of the system. /run/dump1090 is world-readable (0755).
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

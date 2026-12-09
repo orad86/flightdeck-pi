@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "LLMG_09",
+  "name": "LLMG 09",
+  "type": "approach",
+  "airport": "LLMG",
+  "points": [
+    {
+      "ident": "AF1",
+      "lat": 32.598431,
+      "lon": 35.162203,
+      "altFt": 1142
+    },
+    {
+      "ident": "RW09",
+      "lat": 32.597324,
+      "lon": 35.22133,
+      "altFt": 187
+    }
+  ],
+  "runway": "09"
+}

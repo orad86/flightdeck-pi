@@ -1,0 +1,81 @@
+# CI — runs on every push and pull request.
+# The deploy target is Linux (Raspberry Pi OS), but a hard rule requires the
+# package to import and the suite to run on macOS with no hardware too, so the
+# matrix covers both OSes across the supported Python versions. Lint, strict
+# type-checking, and the coverage gate run once on the canonical Linux/3.11 job;
+# every cell runs the tests. No binary build (the app ships as source + systemd).
+# While the repository is private, macOS runners are rationed (and queue until
+# cancelled), so the macOS cells run only once it is public, where minutes are free.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Cancel an in-flight run if the same ref is pushed again.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event.repository.private && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest"]') }}
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install (with dev extras)
+        run: pip install -e ".[dev]"
+
+      # Lint + strict type-check are platform/version independent, so run them
+      # once on the canonical cell rather than across the whole matrix.
+      - name: Lint (ruff)
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11'
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Type-check (mypy --strict)
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11'
+        run: mypy
+
+      # Canonical cell enforces the coverage floor; the rest just prove the suite
+      # passes on that OS/Python (especially the macOS "import-clean" guarantee).
+      - name: Test with coverage gate
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11'
+        run: pytest -q --cov=flightdeck_pi --cov-report=term-missing --cov-fail-under=78
+
+      - name: Test
+        if: ${{ !(matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11') }}
+        run: pytest -q
+
+  # The web UI's JavaScript and CSS: dev-only ESLint + Prettier (ADR-0041).
+  # Versions are pinned by package-lock.json; nothing from npm ships to the Pi.
+  web-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install (dev-only tooling)
+        run: npm ci
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Formatting (Prettier)
+        run: npm run format:check

@@ -1,0 +1,105 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flightdeck-pi"
+version = "0.2.0"
+description = "Raspberry Pi GNSS datalogger, NMEA-over-WiFi broadcaster and cockpit display"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Orad Eldar", email = "60360581+orad86@users.noreply.github.com" }]
+keywords = ["gnss", "nmea", "ublox", "f9p", "raspberry-pi", "hotspot"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: No Input/Output (Daemon)",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: GIS",
+    "License :: OSI Approved :: MIT License",
+]
+dependencies = [
+    "pyserial==3.5",            # USB serial read from the u-blox F9P
+    "PyYAML==6.0.2",            # config file loading
+    "fastapi==0.115.6",         # web API + WebSocket (off the data path)
+    "uvicorn[standard]==0.34.0", # ASGI server that runs FastAPI
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.4",
+    "pytest-cov==6.0.0",
+    "ruff==0.8.4",
+    "mypy==1.13.0",
+    "types-PyYAML==6.0.12.20240917",
+    "httpx==0.28.1",            # FastAPI TestClient dependency
+]
+
+[project.scripts]
+flightdeck-pi = "flightdeck_pi.main:main"
+
+[project.urls]
+Repository = "https://github.com/orad86/flightdeck-pi"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["flightdeck_pi*"]
+
+[tool.setuptools.package-data]
+flightdeck_pi = ["py.typed", "web/static/**/*"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = "-ra --strict-markers --strict-config"
+testpaths = ["tests"]
+filterwarnings = [
+    "error",
+    # Starlette (our pinned FastAPI) calls asyncio.iscoroutinefunction, which is
+    # deprecated on Python 3.14+. Not our code; ignore until the pin is bumped.
+    "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning",
+    # anyio 4.13+ deprecates the anyio.abc.BlockingPortal alias that Starlette's
+    # TestClient (pinned via FastAPI) still imports. Not our code; same as above.
+    "ignore:The anyio.abc.BlockingPortal alias is deprecated:DeprecationWarning",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W",   # pycodestyle, pyflakes
+    "I",             # isort
+    "UP",            # pyupgrade
+    "B",             # bugbear
+    "SIM",           # simplify
+    "RUF",           # ruff-specific
+    "N",             # pep8-naming (conventions: CONTRIBUTING.md "Naming")
+]
+ignore = [
+    "E501",  # line length handled by formatter
+]
+
+[tool.ruff.lint.per-file-ignores]
+# These classes mirror a camelCase JSON wire schema field-for-field (REST bodies,
+# navdata.json); the field names *are* the public contract, so they stay camelCase.
+"flightdeck_pi/web/models.py" = ["N815"]
+"scripts/build-navdata.py" = ["N815"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+files = ["flightdeck_pi", "tests"]
+
+# pyserial ships no type stubs; don't fail strict mode on its untyped import.
+[[tool.mypy.overrides]]
+module = ["serial.*"]
+ignore_missing_imports = true

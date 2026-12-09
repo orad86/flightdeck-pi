@@ -1,0 +1,449 @@
+/* css/fpl.css — Flight Plan pane (LEGS page, pop-overs, nav data block, route markers). Loaded in index.html order (see css/base.css). */
+
+/* ============================ Flight Plan tab (FMS LEGS page) ============================ */
+/* EFB-hybrid look: a clean light surface with the dark-pod accents used elsewhere.
+   Magenta marks the active leg (matching the PFD course/CDI); amber marks a
+   pending MOD; green marks an active plan. */
+.fpl-wrap {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* Shown in the function row only while the editor has pending edits. */
+.fpl-exec {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-size: 13px;
+  padding: 7px 16px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  border: 1px solid var(--good);
+  background: var(--good);
+  color: #fff;
+}
+.fpl-exec:active {
+  transform: translateY(1px);
+}
+.fpl-exec[hidden] {
+  display: none;
+}
+
+.fpl-table-wrap {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.fpl-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.fpl-table thead th {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.fpl-table th.num,
+.fpl-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+}
+.fpl-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.fpl-table tr:last-child td {
+  border-bottom: none;
+}
+.fpl-table tr.is-to td {
+  background: rgba(232, 92, 255, 0.1);
+}
+.fpl-table tr.is-to td:first-child {
+  box-shadow: inset 3px 0 0 #c01bd6;
+}
+.fpl-wp {
+  font-weight: 700;
+}
+.fpl-glyph {
+  color: var(--accent);
+  margin-right: 7px;
+}
+.fpl-tag {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-left: 6px;
+}
+.fpl-alt-in {
+  width: 78px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  padding: 4px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+}
+.fpl-alt-in:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.fpl-act {
+  white-space: nowrap;
+  text-align: right;
+}
+.fpl-mini {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 3px 7px;
+  margin-left: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink-dim);
+  cursor: pointer;
+}
+.fpl-mini:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.fpl-mini.danger:hover {
+  border-color: var(--rec);
+  color: var(--rec);
+}
+
+/* Approach affordance on the destination airport row + tag on appended legs. */
+.fpl-appr {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 3px 9px;
+  border: 1px solid #2fd07a;
+  border-radius: 6px;
+  background: rgba(47, 208, 122, 0.1);
+  color: #1f9d57;
+  cursor: pointer;
+}
+.fpl-appr:hover {
+  background: rgba(47, 208, 122, 0.2);
+}
+.fpl-tag.appr {
+  color: #1f9d57;
+}
+
+/* Read-only TOC/TOD rows surfaced from the VNAV glidepath (display-only). */
+.fpl-vnav-mark td {
+  color: var(--ink-dim);
+  background: rgba(127, 127, 127, 0.05);
+}
+.fpl-vnav-mark .fpl-glyph {
+  color: var(--ink-faint);
+}
+.fpl-mark-id {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  font-style: italic;
+  color: var(--ink-dim);
+}
+
+/* Per-leg VNAV rate selector, inline in the ALT cell of an altitude-change row
+   (descent angle ° or climb rate fpm). */
+.fpl-rate-in {
+  width: 46px;
+  margin-left: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 3px 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink-dim);
+}
+.fpl-rate-in:focus {
+  outline: none;
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.fpl-rate-u {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+  margin-left: 3px;
+}
+
+.fpl-fns {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.fpl-search {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+}
+.fpl-search .select {
+  width: 100%;
+}
+.fpl-results {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  max-height: 260px;
+  overflow-y: auto;
+}
+.fpl-results li {
+  padding: 7px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.fpl-results li:hover {
+  background: var(--bg);
+}
+.fpl-res-sub {
+  color: var(--ink-faint);
+  font-size: 11px;
+  margin-left: 8px;
+}
+.fpl-keys {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn.danger {
+  color: var(--rec);
+}
+.btn.danger:hover {
+  border-color: var(--rec);
+  color: var(--rec);
+}
+
+.fpl-panel {
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  padding: 10px;
+}
+/* Titled, dismissible panel header (close ✕). */
+.fpl-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -2px 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.fpl-panel-title {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+.fpl-panel-x {
+  border: none;
+  background: none;
+  color: var(--ink-dim);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.fpl-panel-x:hover {
+  background: var(--bg);
+  color: var(--ink);
+}
+/* Save / import / export actions at the top of the LIBRARY panel. */
+.fpl-lib-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.fpl-pmsg {
+  color: var(--ink-dim);
+  font-size: 13px;
+  padding: 6px;
+}
+.fpl-near-wrap {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.fpl-near-col {
+  flex: 1;
+  min-width: 160px;
+}
+.fpl-near-h {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 4px;
+}
+.fpl-near-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fpl-near-col li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+.fpl-near {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 0;
+}
+.fpl-near-rb {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-dim);
+}
+.fpl-load-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fpl-load-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.fpl-load-name {
+  font-weight: 700;
+  font-family: var(--font-mono);
+}
+.fpl-load-sub {
+  color: var(--ink-dim);
+  font-size: 12px;
+  flex: 1;
+}
+/* Group header in the LOAD / APPROACH picker (Database vs Saved). */
+.fpl-pgroup {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin: 8px 4px 2px;
+}
+.fpl-pgroup:first-child {
+  margin-top: 2px;
+}
+
+/* Active-nav data block: a status bar in the EADI's expanded bottom strip, clear of
+   the horizon (aviation-style data block; ADR-0028). Hidden unless a route is active. */
+.pfd-nav {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+  line-height: 1.2;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--pod-text);
+  background: rgba(10, 13, 18, 0.6);
+  border: 1px solid var(--pod-line);
+  border-radius: 8px;
+  padding: 5px 10px;
+}
+.pfd-nav[hidden] {
+  display: none;
+}
+.pfd-nav .pn-to {
+  color: #e85cff;
+  font-weight: 700;
+}
+.pfd-nav .pn-ph {
+  color: var(--pod-dim);
+}
+/* NAV/OBS mode: the whole data block (→ WPT, DTK, DIS, ETE …) goes green with the needles. */
+.pfd-wrap.is-nav .pfd-nav,
+.pfd-wrap.is-nav .pfd-nav .pn-to {
+  color: #2fd07a;
+}
+
+/* Active-route node markers on the map (Leaflet divIcon). */
+.route-node {
+  position: relative;
+}
+.route-node .rt-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #c01bd6;
+  box-sizing: border-box;
+}
+.route-node.is-to .rt-dot {
+  background: #e85cff;
+}
+.route-node .rt-id {
+  position: absolute;
+  left: 13px;
+  top: -3px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 11px;
+  color: #6a1577;
+  text-shadow:
+    0 0 3px #fff,
+    0 0 3px #fff;
+  white-space: nowrap;
+}
+.route-node .rt-alt {
+  position: absolute;
+  left: 13px;
+  top: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #8a3a96;
+  text-shadow:
+    0 0 3px #fff,
+    0 0 3px #fff;
+}

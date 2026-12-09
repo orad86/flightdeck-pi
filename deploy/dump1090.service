@@ -1,0 +1,41 @@
+# systemd unit: dump1090 ADS-B receiver for FlightDeck Pi.
+#
+# This is a TEMPLATE: scripts/setup-adsb.sh substitutes __DUMP1090__ with the
+# detected dump1090 binary and installs the result to
+# /etc/systemd/system/dump1090.service.
+#
+# It decodes ADS-B from the RTL-SDR and writes aircraft.json (+ receiver.json,
+# stats.json) once a second into /run/dump1090/data (tmpfs — never touches the
+# SD card). dump1090-json.service serves that directory to the datalogger on
+# localhost:8081. ADS-B is display-only (ADR-0007): a fault here cannot affect
+# logging or broadcast.
+
+[Unit]
+Description=dump1090 ADS-B receiver (RTL-SDR)
+After=network.target
+
+[Service]
+Type=simple
+# Create /run/dump1090 (tmpfs, cleared each boot) and the data subdir.
+RuntimeDirectory=dump1090
+ExecStartPre=/usr/bin/install -d -m 0755 /run/dump1090/data
+# __GAIN__ is the dump1090 gain (-10 = automatic); --quiet keeps the journal clean.
+ExecStart=__DUMP1090__ --device-index 0 --gain __GAIN__ --write-json /run/dump1090/data --write-json-every 1 --quiet
+
+# Keep the appliance running unattended; the dongle may re-enumerate.
+Restart=on-failure
+RestartSec=3
+
+# Runs as root for raw USB access to the RTL-SDR (dump1090 builds differ in
+# whether they can drop privileges). It only writes the tmpfs under /run, so
+# the rest of the system is read-only to it.
+User=root
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,130 @@
+/* css/sensors.css — Status sensor boxes + ADS-B traffic markers. Loaded in index.html order (see css/base.css). */
+
+/* ============================ Sensor boxes (Status tab) ============================ */
+/* Each sensor (GPS / IMU / ADS-B) is its own card, shown only while connected.
+   [hidden] must win even over class display rules (.chip is inline-flex). */
+.sensor-card[hidden],
+.chip[hidden] {
+  display: none !important;
+}
+
+/* Status LED in each sensor box header — green while the box is shown
+   (a box is only rendered when its sensor is connected). */
+.led {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 8px;
+  vertical-align: middle;
+  background: var(--ink-faint);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.04);
+}
+.led-good {
+  background: var(--good);
+  box-shadow:
+    0 0 0 2px rgba(31, 157, 87, 0.18),
+    0 0 8px rgba(31, 157, 87, 0.5);
+}
+
+/* The sensor-box headers carry the LED inline with the title. */
+.sensor-card .card-head h2 {
+  display: flex;
+  align-items: center;
+}
+
+/* GPS box: tighten the gap between the dark pod cluster and the readouts. */
+.sensor-card .pods {
+  margin-bottom: 12px;
+}
+
+/* ADS-B traffic table: compact, monospace, horizontally scrollable on phones. */
+.tfc-table {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.tfc-table th,
+.tfc-table td {
+  white-space: nowrap;
+}
+.tfc-table tbody td {
+  font-variant-numeric: tabular-nums;
+}
+.adsb-empty {
+  margin: 10px 2px 0;
+  color: var(--ink-faint);
+  font-size: 13px;
+}
+.adsb-empty[hidden] {
+  display: none;
+}
+
+/* Empty-state hint when no sensor is connected. */
+.sensors-empty {
+  margin: 8px 0;
+  padding: 18px 16px;
+  text-align: center;
+  color: var(--ink-dim);
+  font-size: 14px;
+  background: var(--panel);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+}
+.sensors-empty[hidden] {
+  display: none;
+}
+
+/* ============================ ADS-B traffic markers (Map tab) ============================ */
+.tfc-icon {
+  background: none;
+  border: none;
+}
+.tfc {
+  position: relative;
+  width: 26px;
+  height: 26px;
+}
+.tfc-glyph {
+  display: block;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+  transform-origin: 50% 50%;
+}
+/* Data block sits to the right of the TCAS symbol. */
+.tfc-tag {
+  position: absolute;
+  left: 30px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  text-shadow:
+    0 1px 2px rgba(255, 255, 255, 0.9),
+    0 0 2px rgba(255, 255, 255, 0.9);
+}
+.tfc-call {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.tfc-alt {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+/* ============================ Responsive (sensor boxes) ============================ */
+@media (max-width: 560px) {
+  /* Keep the three GPS/IMU pods readable but compact on phones. */
+  .sensor-card .pod-value {
+    font-size: 26px;
+  }
+  .sensor-card .card-head {
+    margin-bottom: 10px;
+  }
+  .tfc-tag {
+    left: 28px;
+  }
+}

@@ -1,0 +1,314 @@
+/* css/status.css — Status pane: pods, readouts, recording card, files table. Loaded in index.html order (see css/base.css). */
+
+/* ============================ Status tab ============================ */
+.status-wrap {
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+/* Staggered reveal on load. */
+.pods,
+.card {
+  animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.pods {
+  animation-delay: 0.02s;
+}
+.status-wrap .card:nth-of-type(1) {
+  animation-delay: 0.08s;
+}
+.status-wrap .card:nth-of-type(2) {
+  animation-delay: 0.14s;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Primary instrument pods (dark). */
+.pods {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.pod {
+  background: linear-gradient(180deg, var(--pod-bg), var(--pod-bg-2));
+  border: 1px solid var(--pod-line);
+  border-radius: var(--radius);
+  padding: 14px 12px 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: var(--shadow-pod);
+}
+.pod-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  color: var(--pod-dim);
+}
+.pod-value {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1.05;
+  color: var(--pod-text);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+.pod-unit {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--pod-dim);
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.card-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--ink-dim);
+}
+.pill.is-good {
+  color: var(--good);
+  border-color: rgba(31, 157, 87, 0.4);
+  background: rgba(31, 157, 87, 0.1);
+}
+.pill.is-warn {
+  color: var(--warn);
+  border-color: rgba(217, 148, 0, 0.4);
+  background: rgba(217, 148, 0, 0.1);
+}
+/* Storage-failure alert on the Recording card (ADR-0039). */
+.rec-alert {
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.rec-alert.is-fail {
+  background: var(--rec);
+  color: #fff;
+}
+.rec-alert.is-caution {
+  background: var(--warn);
+  color: #1a1400;
+}
+.icon-act:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.pill.is-rec {
+  color: var(--rec);
+  border-color: rgba(229, 52, 28, 0.4);
+  background: rgba(229, 52, 28, 0.1);
+}
+
+/* Readout grid. */
+.readouts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.readouts-2 {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 14px;
+}
+.ro {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 8px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ro-k {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.ro-v {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Recording controls. */
+.rec-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.rec-btn {
+  flex: 1;
+  min-width: 180px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: var(--good);
+  transition:
+    transform 0.06s,
+    filter 0.15s,
+    background 0.2s;
+}
+.rec-btn:hover {
+  filter: brightness(1.05);
+}
+.rec-btn:active {
+  transform: translateY(1px);
+}
+.rec-glyph {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+}
+/* When recording, the button becomes a red STOP (square glyph). */
+.rec-btn.is-rec {
+  background: var(--rec);
+}
+.rec-btn.is-rec .rec-glyph {
+  border-radius: 3px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.field-label {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.select {
+  background: var(--panel-2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  font-size: 14px;
+  font-family: var(--font-ui);
+}
+.select-sm {
+  padding: 6px 8px;
+  font-size: 13px;
+}
+
+/* Files table. */
+.files-title {
+  margin: 16px 0 8px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.table-wrap {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.files {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.files th,
+.files td {
+  text-align: left;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.files thead th {
+  background: var(--panel-2);
+  color: var(--ink-faint);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.files tbody tr:last-child td {
+  border-bottom: none;
+}
+.files tbody tr:hover {
+  background: var(--panel-2);
+}
+.files .num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.files td:nth-child(3) {
+  font-family: var(--font-mono);
+  color: var(--ink-dim);
+}
+.actions-col {
+  text-align: right;
+}
+.row-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}

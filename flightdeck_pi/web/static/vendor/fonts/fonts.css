@@ -1,0 +1,39 @@
+/*
+ * Vendored fonts (offline) — Saira, Saira Semi Condensed, Spline Sans Mono.
+ * Latin subset, woff2, served locally so the appliance needs no internet.
+ * Licensed under the SIL Open Font License 1.1 (see OFL.txt).
+ *
+ * Saira and Spline Sans Mono are variable fonts (one file per family covers a
+ * weight range); Saira Semi Condensed is vendored per weight.
+ */
+
+@font-face {
+  font-family: "Saira";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("saira.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Saira Semi Condensed";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("saira-semicondensed-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Saira Semi Condensed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("saira-semicondensed-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Spline Sans Mono";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("spline-sans-mono.woff2") format("woff2");
+}

@@ -1,0 +1,6 @@
+# Third-party code is kept byte-for-byte as shipped upstream.
+flightdeck_pi/web/static/vendor/
+# Provisioned per device, never hand-edited.
+flightdeck_pi/web/static/tiles/
+flightdeck_pi/web/static/charts/
+flightdeck_pi/web/static/terrain/

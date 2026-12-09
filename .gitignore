@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+*.egg
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Project runtime artifacts
+logs/
+*.nmea
+# ...except the shipped synthetic sample.
+!samples/*.nmea
+config.yaml          # operator-edited; only config.example.yaml ships
+config.local.yaml
+state.json
+
+# Pre-tiled GeoTIFF charts are large and provisioned per deployment (ADR-0006);
+# build them with scripts/build-chart-tiles.sh and copy onto the Pi.
+flightdeck_pi/web/static/charts/
+
+# Raw aviation-data source for scripts/build-navdata.py (third-party KML of
+# unknown licence) — kept local; the derived navdata/*.json is committed instead.
+temp/
+
+# Local secrets/overrides — never committed.
+.env
+
+# Basemap tiles are fetched per device by scripts/fetch-tiles.sh, never committed:
+# the provider's terms do not allow re-sharing them (ADR-0037).
+flightdeck_pi/web/static/tiles/
+
+# Personal / AI-assistant files: never committed.
+CLAUDE.md
+.claude/
+config/config.dev.yaml
+config/config.macos-dev.yaml
+
+# Dev-only JS tooling (ADR-0041)
+node_modules/

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "LLBG_ILS_08",
+  "name": "LLBG ILS 08",
+  "type": "approach",
+  "airport": "LLBG",
+  "points": [
+    {
+      "ident": "AF1",
+      "lat": 31.9927938,
+      "lon": 34.7302586,
+      "altFt": 2400
+    },
+    {
+      "ident": "RW08",
+      "lat": 32.0135666,
+      "lon": 34.8651997,
+      "altFt": 97
+    }
+  ],
+  "runway": "08"
+}

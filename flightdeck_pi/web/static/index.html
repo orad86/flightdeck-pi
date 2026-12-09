@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<!-- Web UI shell. Module and file map: docs/02-development.md ("Module map"). -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FlightDeck Pi</title>
+
+  <!-- Vendored fonts + Leaflet (all offline). -->
+  <link rel="stylesheet" href="vendor/fonts/fonts.css" />
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+  <script defer src="vendor/leaflet/leaflet.js"></script>
+  <!-- georaster: decode a GeoTIFF overlay in the browser (no GDAL on the device). -->
+  <script defer src="vendor/georaster/georaster.browser.bundle.min.js"></script>
+  <script defer src="vendor/georaster/georaster-layer-for-leaflet.min.js"></script>
+
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/status.css" />
+  <link rel="stylesheet" href="css/controls.css" />
+  <link rel="stylesheet" href="css/map.css" />
+  <link rel="stylesheet" href="css/pfd.css" />
+  <link rel="stylesheet" href="css/sensors.css" />
+  <link rel="stylesheet" href="css/fpl.css" />
+  <link rel="stylesheet" href="css/modes.css" />
+  <!-- Shared helpers (esc/escXml) — must load before the modules that use them. -->
+  <script defer src="util.js"></script>
+  <script defer src="geo.js"></script>
+  <script defer src="icons.js"></script>
+  <script defer src="disclaimer.js"></script>
+  <script defer src="map-rotate.js"></script>
+  <script defer src="export-formats.js"></script>
+  <script defer src="map-tab.js"></script>
+  <script defer src="layers.js"></script>
+  <script defer src="overlays.js"></script>
+  <script defer src="traffic.js"></script>
+  <script defer src="alerts.js"></script>
+  <script defer src="terrain.js"></script>
+  <script defer src="imu-tab.js"></script>
+  <script defer src="pfd-draw.js"></script>
+  <script defer src="pfd-tab.js?v=7"></script>
+  <script defer src="flightplan-tab.js"></script>
+  <script defer src="mode-panel.js"></script>
+  <script defer src="sim-panel.js"></script>
+  <script defer src="playback-bar.js"></script>
+  <script defer src="ws.js"></script>
+  <script defer src="status-pane.js"></script>
+  <script defer src="dashboard.js"></script>
+  <script defer src="app.js"></script>
+</head>
+
+<body>
+  <!-- ============== Dashbar: pane toggles (no header) ============== -->
+  <nav class="dashbar" aria-label="Panes">
+    <div class="dash-toggles" role="group" aria-label="Show / hide panes">
+      <button class="dtoggle is-on" type="button" data-pane="status" aria-pressed="true">Status</button>
+      <button class="dtoggle is-on" type="button" data-pane="map" aria-pressed="true">Map</button>
+      <!-- Shown only while the IMU is connected (app.js renderConnection). -->
+      <button class="dtoggle" type="button" data-pane="pfd" aria-pressed="false" hidden>PFD</button>
+      <button class="dtoggle is-on" type="button" data-pane="fpl" aria-pressed="true">FPL</button>
+    </div>
+    <span class="nfn-badge" title="Situational awareness and training aid only. Not certified avionics.">Not for navigation</span>
+  </nav>
+
+  <!-- ===================== Dashboard (resizable panes) ===================== -->
+  <main class="dash" id="dash">
+
+    <!-- ===================== STATUS PANE ===================== -->
+    <section id="pane-status" class="pane" data-pane="status">
+      <header class="pane-head">
+        <h1>Status</h1>
+        <button class="pane-btn" type="button" data-collapse aria-label="Collapse Status">–</button>
+      </header>
+      <div class="no-data-flag" role="alert">NO DATA</div>
+      <div class="pane-body">
+        <div class="status-wrap">
+          <!-- ====== Operating mode (Live / Simulator / Playback) ====== -->
+          <section class="card mode-card" aria-label="Operating mode">
+            <div class="card-head">
+              <h2>Mode</h2>
+            </div>
+            <div class="mode-switch" role="group" aria-label="Operating mode">
+              <button class="mode-btn is-active" type="button" data-mode="live">Live</button>
+              <button class="mode-btn" type="button" data-mode="simulator">Simulator</button>
+              <button class="mode-btn" type="button" data-mode="playback">Playback</button>
+            </div>
+            <p class="mode-hint" id="mode-hint" hidden></p>
+          </section>
+
+          <!-- ====== Playback transport (shown only in Playback mode) ====== -->
+          <section class="card pb-card" id="playback-bar" hidden aria-label="Playback">
+            <div class="card-head">
+              <h2>Playback</h2>
+              <span class="pill" id="pb-pill">STOPPED</span>
+            </div>
+            <div class="rec-row">
+              <label class="field field-grow">
+                <span class="field-label">Recording</span>
+                <select id="pb-file" class="select"></select>
+              </label>
+              <label class="field">
+                <span class="field-label">Speed</span>
+                <select id="pb-speed" class="select select-sm">
+                  <option value="0.5">0.5×</option>
+                  <option value="1" selected>1×</option>
+                  <option value="2">2×</option>
+                  <option value="4">4×</option>
+                  <option value="8">8×</option>
+                </select>
+              </label>
+            </div>
+            <div class="pb-transport">
+              <button class="btn pb-btn" type="button" id="pb-play" aria-label="Play / pause">▶</button>
+              <button class="btn pb-btn" type="button" id="pb-stop" aria-label="Stop">■</button>
+              <span class="pb-time" id="pb-elapsed">0:00</span>
+              <input type="range" class="pb-scrub" id="pb-scrub" min="0" max="0" step="0.1" value="0" aria-label="Playback position" />
+              <span class="pb-time" id="pb-total">0:00</span>
+            </div>
+            <!-- Import a .nmea recording from this device into the Playback list. -->
+            <div class="rec-import">
+              <button class="btn" type="button" id="pb-import">Import recording…</button>
+              <!-- No `accept` filter: macOS greys out .nmea files (no registered type for
+                   that extension), so allow any file — the backend forces/validates .nmea. -->
+              <input type="file" id="pb-import-file" hidden />
+              <span class="pb-import-status" id="pb-import-status"></span>
+            </div>
+            <p class="mode-hint" id="pb-empty" hidden>No recordings</p>
+          </section>
+
+          <!-- Hint shown only when no sensor is connected. -->
+          <p class="sensors-empty" id="sensors-empty" hidden>No sensors connected</p>
+
+          <!-- ====== GPS ====== -->
+          <!-- Position/quality detail only. ALT/GS/TRK live on the PFD tapes and the
+               Map HUD (each datum shown once), so they are not repeated here. -->
+          <section class="card sensor-card" id="sensor-gps" hidden aria-label="GPS">
+            <div class="card-head">
+              <h2><span class="led led-good" aria-hidden="true"></span>GPS</h2>
+              <span class="pill" id="fixq-pill">—</span>
+            </div>
+            <div class="readouts">
+              <div class="ro"><span class="ro-k">Time UTC</span><span class="ro-v" id="val-time">—</span></div>
+              <div class="ro"><span class="ro-k">Latitude</span><span class="ro-v" id="val-lat">—</span></div>
+              <div class="ro"><span class="ro-k">Longitude</span><span class="ro-v" id="val-lon">—</span></div>
+              <div class="ro"><span class="ro-k">PDOP</span><span class="ro-v" id="val-pdop">—</span></div>
+              <div class="ro"><span class="ro-k">Sats in use</span><span class="ro-v" id="val-sats-use">—</span></div>
+              <div class="ro"><span class="ro-k">Sats tracked</span><span class="ro-v" id="val-sats-track">—</span></div>
+            </div>
+          </section>
+
+          <!-- ====== IMU — readout table (RSX-UM7); the horizon graphic is on the PFD pane ====== -->
+          <section class="card sensor-card imu-card" id="sensor-imu" hidden aria-label="IMU">
+            <div class="card-head">
+              <h2><span class="led led-good" aria-hidden="true"></span>IMU</h2>
+              <span class="pill" id="imu-pill">LIVE</span>
+            </div>
+            <!-- Six live values as a table. Graphical attitude lives on the PFD pane. -->
+            <div class="imu-pods pods" aria-label="IMU readouts">
+              <div class="pod"><span class="pod-label">ROLL</span><span class="pod-value" id="imu-roll">—</span><span class="pod-unit">°</span></div>
+              <div class="pod"><span class="pod-label">PITCH</span><span class="pod-value" id="imu-pitch">—</span><span class="pod-unit">°</span></div>
+              <div class="pod"><span class="pod-label">HDG</span><span class="pod-value" id="imu-hdg">—</span><span class="pod-unit" id="imu-unit-hdg">°</span></div>
+              <div class="pod"><span class="pod-label">TRK</span><span class="pod-value" id="imu-trk">—</span><span class="pod-unit">°T</span></div>
+              <div class="pod"><span class="pod-label">MAG</span><span class="pod-value" id="imu-mag">—</span><span class="pod-unit">°M</span></div>
+              <div class="pod"><span class="pod-label">V/S</span><span class="pod-value" id="imu-vs">—</span><span class="pod-unit">fpm</span></div>
+            </div>
+          </section>
+
+          <!-- ====== ADS-B traffic (RTL-SDR + dump1090) ====== -->
+          <section class="card sensor-card" id="sensor-adsb" hidden aria-label="ADS-B">
+            <div class="card-head">
+              <h2><span class="led led-good" aria-hidden="true"></span>ADS-B</h2>
+              <span class="pill" id="adsb-pill">0 TFC</span>
+            </div>
+            <!-- One row per active target; Rng/Brg are relative to the ownship GPS
+                 fix (— when there is no fix). The whole box hides when ADS-B is
+                 disconnected (app.js renderConnection). -->
+            <div class="table-wrap">
+              <table class="files tfc-table">
+                <thead>
+                  <tr>
+                    <th>Flight</th>
+                    <th class="num">Alt ft</th>
+                    <th class="num">GS kt</th>
+                    <th class="num">Trk</th>
+                    <th>Sqwk</th>
+                    <th class="num">Rng nm</th>
+                    <th class="num">Brg</th>
+                  </tr>
+                </thead>
+                <tbody id="adsb-rows"></tbody>
+              </table>
+            </div>
+            <p class="adsb-empty" id="adsb-empty">No traffic</p>
+          </section>
+
+          <section class="card" id="rec-card">
+            <div class="card-head">
+              <h2>Recording</h2>
+              <span class="pill" id="rec-state-pill">IDLE</span>
+            </div>
+            <div class="rec-alert" id="rec-alert" role="alert" hidden></div>
+
+            <div class="rec-row">
+              <button id="rec-btn" class="rec-btn" type="button" aria-pressed="false">
+                <i class="rec-glyph"></i><span id="rec-btn-label">Start recording</span>
+              </button>
+
+              <label class="field">
+                <span class="field-label">Device</span>
+                <select id="device-select" class="select"></select>
+              </label>
+
+              <label class="field">
+                <span class="field-label">IMU log</span>
+                <select id="imu-log-mode" class="select">
+                  <option value="unified">Unified file</option>
+                  <option value="separate">Separate files</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="readouts readouts-2">
+              <div class="ro"><span class="ro-k">File</span><span class="ro-v" id="val-recfile">—</span></div>
+              <div class="ro"><span class="ro-k">Logged</span><span class="ro-v" id="val-bytes">—</span></div>
+              <div class="ro"><span class="ro-k">Last write</span><span class="ro-v" id="val-lastwrite">—</span></div>
+              <!-- NMEA-over-TCP clients (:10110). Shown here once, not as a header sticker. -->
+              <div class="ro"><span class="ro-k">TCP clients :10110</span><span class="ro-v" id="client-count">0</span></div>
+            </div>
+
+            <h3 class="files-title">Files</h3>
+            <div class="table-wrap">
+              <table class="files">
+                <thead>
+                  <tr>
+                    <th>File</th>
+                    <th class="num">Size</th>
+                    <th>Modified</th>
+                    <th class="actions-col"></th>
+                  </tr>
+                </thead>
+                <tbody id="files-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== MAP PANE ===================== -->
+    <section id="pane-map" class="pane" data-pane="map">
+      <header class="pane-head">
+        <h1>Map</h1>
+        <button class="pane-btn" type="button" data-collapse aria-label="Collapse Map">–</button>
+      </header>
+      <div class="no-data-flag" role="alert">NO DATA</div>
+      <div class="pane-body">
+        <div class="map-wrap">
+          <div id="navmap"></div>
+
+          <!-- Advisory annunciator (terrain now, traffic later). Driven by alerts.js. -->
+          <div class="annunciator" id="annunciator" role="alert" aria-live="assertive" hidden></div>
+
+          <div class="map-toolbar" role="toolbar" aria-label="Map controls">
+            <button class="tool" data-fam="ownship" type="button" title="Ownship &amp; trend" aria-label="Ownship and vector trend">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 c.7 0 1 .9 1 2 v5 l8 5 v2 l-8 -2.5 v4 l2 2 v1.4 l-3 -1 -3 1 v-1.4 l2 -2 v-4 l-8 2.5 v-2 l8 -5 v-5 c0 -1.1 .3 -2 1 -2 z"/></svg>
+            </button>
+            <button class="tool" data-fam="view" type="button" title="View &amp; orientation" aria-label="View and orientation">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4 V2 M12 22 V20 M4 12 H2 M22 12 H20"/><path d="M12 8 L14.5 13.5 L12 12 L9.5 13.5 Z" fill="currentColor"/></svg>
+            </button>
+            <button class="tool" data-fam="track" type="button" title="Track" aria-label="Track">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 C7 17 7 7 11 7 C15 7 15 17 21 17"/></svg>
+            </button>
+            <button class="tool" data-fam="basemap" type="button" title="Basemap" aria-label="Basemap">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10 H21 M3 14 H21 M9 5 V19 M15 5 V19"/></svg>
+            </button>
+            <button class="tool" data-fam="layers" type="button" title="Layers &amp; waypoints" aria-label="Layers and waypoints">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L21 8 L12 13 L3 8 Z"/><path d="M3 13 L12 18 L21 13"/></svg>
+            </button>
+          </div>
+
+          <div class="flyout" id="fam-ownship">
+            <div class="flyout-title">Ownship</div>
+            <div class="flyout-row">
+              <label class="ff"><span>Colour</span><input type="color" id="own-color" class="mc-color" value="#ff5a1f" /></label>
+              <label class="ff"><span>Symbol</span>
+                <select id="own-symbol" class="select select-sm">
+                  <option value="arrow">➤ Arrow</option>
+                  <option value="triangle">▲ Triangle</option>
+                  <option value="plane">✈ Plane</option>
+                  <option value="circle">⦿ Circle</option>
+                </select>
+              </label>
+              <label class="ff"><span>Size</span>
+                <select id="own-size" class="select select-sm">
+                  <option value="26">S</option>
+                  <option value="34" selected>M</option>
+                  <option value="46">L</option>
+                </select>
+              </label>
+            </div>
+            <div class="flyout-title flyout-sub">Trend</div>
+            <div class="flyout-row">
+              <label class="ff"><span>Window</span>
+                <select id="trend-min" class="select select-sm">
+                  <option value="0">Off</option>
+                  <option value="1" selected>1 min</option>
+                  <option value="3">3 min</option>
+                  <option value="5">5 min</option>
+                </select>
+              </label>
+              <label class="ff"><span>Width</span>
+                <select id="trend-weight" class="select select-sm">
+                  <option value="2">Thin</option>
+                  <option value="3" selected>Medium</option>
+                  <option value="5">Bold</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="flyout" id="fam-view">
+            <div class="flyout-title">View</div>
+            <div class="flyout-row">
+              <label class="ff"><span>Orientation</span>
+                <button id="orient-btn" class="btn" type="button">North-up</button>
+              </label>
+              <label class="ff"><span>Camera</span>
+                <button id="follow-btn" class="btn is-active" type="button">Follow</button>
+              </label>
+            </div>
+          </div>
+
+          <div class="flyout" id="fam-track">
+            <div class="flyout-title">Track</div>
+            <div class="flyout-row">
+              <label class="ff"><span>Recording</span>
+                <button id="track-toggle" class="btn is-active" type="button">On</button>
+              </label>
+              <label class="ff"><span>Clear</span>
+                <button id="track-reset" class="btn" type="button">Reset</button>
+              </label>
+              <label class="ff"><span>Export</span>
+                <button id="track-export-open" class="icon-act" type="button" title="Export track" aria-label="Export track">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11 L16 7 M8 13 L16 17"/></svg>
+                </button>
+              </label>
+            </div>
+          </div>
+
+          <div class="flyout flyout-wide" id="fam-basemap">
+            <div class="flyout-head">
+              <div class="flyout-title">Basemap</div>
+            </div>
+            <ul id="basemap-list" class="lp-list"></ul>
+
+            <div class="flyout-head flyout-sub">
+              <div class="flyout-title">Overlay charts</div>
+              <label class="icon-act" for="tiff-file" title="Add TIFF overlay" aria-label="Add TIFF overlay">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15 V4 M8 8 L12 4 L16 8"/><path d="M5 19 H19"/></svg>
+              </label>
+              <input type="file" id="tiff-file" accept=".tif,.tiff,image/tiff" hidden />
+            </div>
+            <ul id="overlay-list" class="lp-list"></ul>
+
+            <!-- Terrain awareness (TAWS-style). Present only when a DEM is bundled. -->
+            <div class="flyout-head flyout-sub">
+              <div class="flyout-title">Terrain</div>
+              <button id="terrain-toggle" class="btn" type="button" disabled>Off</button>
+            </div>
+            <div class="flyout-row" id="terrain-controls" hidden>
+              <label class="ff"><span>Opacity</span><input type="range" id="terrain-opacity" class="lp-opacity" min="20" max="100" value="80" /></label>
+              <div class="terrain-legend" aria-hidden="true">
+                <span><i style="background:#dc2828"></i>&gt;2000 above</span>
+                <span><i style="background:#e6b000"></i>near</span>
+                <span><i style="background:#2fa84a"></i>below</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flyout flyout-wide" id="fam-layers">
+            <div class="flyout-head">
+              <div class="flyout-title">Layers</div>
+              <label class="icon-act" for="gpx-file" title="Load GPX" aria-label="Load GPX">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15 V4 M8 8 L12 4 L16 8"/><path d="M5 19 H19"/></svg>
+              </label>
+              <input type="file" id="gpx-file" accept=".gpx,application/gpx+xml" hidden />
+              <button id="wp-add-map" class="icon-act" type="button" title="Add waypoint (then click the map)" aria-label="Add waypoint">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22 s7 -7 7 -12 a7 7 0 1 0 -14 0 c0 5 7 12 7 12 z"/><path d="M12 6 v6 M9 9 h6"/></svg>
+              </button>
+              <button id="wp-clear" class="icon-act danger" type="button" title="Clear all" aria-label="Clear all">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7 H19 M9 7 V5 H15 V7 M7 7 L8 20 H16 L17 7"/></svg>
+              </button>
+              <button id="wp-export-open" class="icon-act" type="button" title="Export waypoints" aria-label="Export waypoints">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11 L16 7 M8 13 L16 17"/></svg>
+              </button>
+            </div>
+
+            <ul id="obj-list" class="lp-list"></ul>
+          </div>
+
+          <!-- Instruments HUD (bottom, clear of the track). -->
+          <div class="hud" id="hud" aria-label="Instruments">
+            <div class="hud-item"><span class="hud-label">ALT</span><span class="hud-value" id="hud-alt">—</span><span class="hud-unit">ft</span></div>
+            <div class="hud-item"><span class="hud-label">GS</span><span class="hud-value" id="hud-gs">—</span><span class="hud-unit">kt</span></div>
+            <div class="hud-item"><span class="hud-label">TRK</span><span class="hud-value" id="hud-trk">—</span><span class="hud-unit">°</span></div>
+            <!-- Height above terrain (from the Terrain layer); shown only when active. -->
+            <div class="hud-item" id="hud-agl-item" hidden><span class="hud-label">AGL</span><span class="hud-value" id="hud-agl">—</span><span class="hud-unit">ft</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PFD PANE (EADI + EHSI) ===================== -->
+    <section id="pane-pfd" class="pane" data-pane="pfd" hidden>
+      <header class="pane-head">
+        <h1>PFD</h1>
+        <button class="pane-btn" type="button" data-collapse aria-label="Collapse PFD">–</button>
+      </header>
+      <div class="no-data-flag" role="alert">NO DATA</div>
+      <div class="pane-body">
+        <div class="pfd-wrap">
+          <!-- EADI: attitude + FMA + flight-director V-bar. The active-nav data block
+               sits in the expanded bottom strip, clear of the horizon (ADR-0028). -->
+          <div class="inst inst-eadi">
+            <canvas id="eadi-canvas" aria-label="EADI — attitude director indicator"></canvas>
+            <!-- Active flight-plan data block (TO / DTK / DIS / ETE / phase); hidden
+                 unless a route is active (pfd-tab.js _updateNavStrip). -->
+            <div class="pfd-nav" id="pfd-nav" hidden></div>
+          </div>
+
+          <!-- EHSI: compass + needles. -->
+          <div class="inst inst-ehsi">
+            <canvas id="ehsi-canvas" aria-label="EHSI — horizontal situation indicator"></canvas>
+          </div>
+
+          <!-- Flight-director mode-control panel (ADR-0028). Lateral: HDG (steer the
+               heading bug) / NAV (green OBS needles) / FMS (magenta flight-plan needles).
+               Vertical: VNAV / ALT / VS. FD is the master — the command V-bar shows only
+               while it is engaged. Advisory only: the FD never controls the aircraft. -->
+          <div class="fd-panel" id="fd-panel" role="group" aria-label="Flight director modes">
+            <div class="fd-seg" role="group" aria-label="Lateral mode">
+              <button class="fd-btn fd-lat" type="button" data-fd-lat="hdg">HDG</button>
+              <button class="fd-btn fd-lat" type="button" data-fd-lat="nav">NAV</button>
+              <button class="fd-btn fd-lat" type="button" data-fd-lat="fms">FMS</button>
+            </div>
+            <div class="fd-seg" role="group" aria-label="Vertical mode">
+              <button class="fd-btn fd-vert" type="button" data-fd-vert="vnav">VNAV</button>
+              <button class="fd-btn fd-vert" type="button" data-fd-vert="alt">ALT</button>
+              <button class="fd-btn fd-vert" type="button" data-fd-vert="vs">VS</button>
+            </div>
+            <button class="fd-btn fd-master" id="fd-master" type="button" data-fd-master
+                    aria-pressed="false" title="Flight director">FD</button>
+          </div>
+
+          <!-- One knob panel for all the mode-control references, under the mode panel.
+               HDG/CRS (lateral bugs) + ALT/VS (vertical refs). Tap = one step; press-and-
+               hold accelerates. -->
+          <div class="knob-panel" id="knob-panel" role="group" aria-label="Mode-control knobs">
+            <div class="knob knob-hdg">
+              <span class="knob-k">HDG</span>
+              <span class="knob-v" id="pfd-hdg-val">000</span>
+              <div class="knob-btns">
+                <button class="knob-btn" type="button" data-bug="hdg" data-delta="-1" aria-label="Heading bug down">−</button>
+                <button class="knob-btn" type="button" data-bug="hdg" data-delta="1" aria-label="Heading bug up">+</button>
+              </div>
+            </div>
+            <div class="knob knob-crs">
+              <span class="knob-k">CRS</span>
+              <span class="knob-v" id="pfd-crs-val">000</span>
+              <div class="knob-btns">
+                <button class="knob-btn" type="button" data-bug="crs" data-delta="-1" aria-label="Course down">−</button>
+                <button class="knob-btn" type="button" data-bug="crs" data-delta="1" aria-label="Course up">+</button>
+              </div>
+            </div>
+            <div class="knob knob-alt">
+              <span class="knob-k">ALT</span>
+              <span class="knob-v" id="pfd-alt-val">5000</span>
+              <div class="knob-btns">
+                <button class="knob-btn" type="button" data-bug="alt" data-delta="-1" aria-label="Selected altitude down">−</button>
+                <button class="knob-btn" type="button" data-bug="alt" data-delta="1" aria-label="Selected altitude up">+</button>
+              </div>
+            </div>
+            <div class="knob knob-vs">
+              <span class="knob-k">VS</span>
+              <span class="knob-v" id="pfd-vs-val">0</span>
+              <div class="knob-btns">
+                <button class="knob-btn" type="button" data-bug="vs" data-delta="-1" aria-label="Vertical speed down">−</button>
+                <button class="knob-btn" type="button" data-bug="vs" data-delta="1" aria-label="Vertical speed up">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== FLIGHT PLAN PANE (FMS LEGS page) ===================== -->
+    <section id="pane-fpl" class="pane" data-pane="fpl">
+      <header class="pane-head">
+        <h1>Flight Plan</h1>
+        <button class="pane-btn" type="button" data-collapse aria-label="Collapse Flight Plan">–</button>
+      </header>
+      <div class="pane-body">
+        <div class="fpl-wrap">
+          <!-- LEGS table. -->
+          <div class="fpl-table-wrap">
+            <table class="fpl-table">
+              <thead>
+                <tr>
+                  <th>Waypoint</th><th class="num">DTK</th><th class="num">DIS</th>
+                  <th>ALT</th><th class="fpl-act-col"></th>
+                </tr>
+              </thead>
+              <tbody id="fpl-rows"></tbody>
+            </table>
+          </div>
+
+          <!-- Function row: add (search) + FMS keys + "Activate changes". -->
+          <div class="fpl-fns">
+            <div class="fpl-search">
+              <input id="fpl-search" class="select" type="text" placeholder="Waypoint ident" autocomplete="off" />
+              <ul id="fpl-results" class="fpl-results" hidden></ul>
+            </div>
+            <div class="fpl-keys">
+              <button class="btn" type="button" data-fpl="dirto" title="Direct-To (then pick a waypoint)">DIR→</button>
+              <button class="btn" type="button" data-fpl="nrst" title="Nearest">NRST</button>
+              <button class="btn" type="button" data-fpl="library" title="Route library">LIBRARY</button>
+              <button class="btn danger" type="button" data-fpl="clear" title="Clear all navigation">CLEAR</button>
+              <button class="fpl-exec" id="fpl-exec" type="button" hidden>Activate</button>
+              <input id="fpl-import-file" type="file" accept=".json,application/json" hidden />
+            </div>
+          </div>
+
+          <!-- Pop-over for NRST / LOAD / approach lists. -->
+          <div class="fpl-panel" id="fpl-panel" hidden></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============== Floating simulator panel (draggable; Simulator mode) ============== -->
+  <section class="sim-float" id="sim-panel" hidden aria-label="Simulator">
+    <header class="sim-float-head" id="sim-float-head">
+      <span class="sim-float-title" title="Keys: ← → turn · ↑ ↓ climb · + − speed · 0 level">Simulator</span>
+      <button class="sim-float-min" type="button" id="sim-min" aria-label="Minimise">–</button>
+    </header>
+    <div class="sim-float-body" id="sim-float-body">
+      <div class="pods sim-pods" aria-label="Simulated aircraft">
+        <div class="pod"><span class="pod-label">HDG</span><span class="pod-value" id="sim-hdg">—</span><span class="pod-unit">°</span></div>
+        <div class="pod"><span class="pod-label">GS</span><span class="pod-value" id="sim-gs">—</span><span class="pod-unit">kt</span></div>
+        <div class="pod"><span class="pod-label">ALT</span><span class="pod-value" id="sim-alt">—</span><span class="pod-unit">ft</span></div>
+        <div class="pod"><span class="pod-label">V/S</span><span class="pod-value" id="sim-vs">—</span><span class="pod-unit">fpm</span></div>
+        <div class="pod"><span class="pod-label">BANK</span><span class="pod-value" id="sim-bank">—</span><span class="pod-unit">°</span></div>
+        <div class="pod"><span class="pod-label">PITCH</span><span class="pod-value" id="sim-pitch">—</span><span class="pod-unit">°</span></div>
+      </div>
+      <div class="sim-controls">
+        <label class="sim-ctl">
+          <span class="sim-ctl-k">Turn rate <b id="sim-turn-v">0</b> °/s</span>
+          <input type="range" id="sim-turn" min="-12" max="12" step="0.5" value="0" />
+        </label>
+        <label class="sim-ctl">
+          <span class="sim-ctl-k">Airspeed <b id="sim-spd-v">120</b> kt</span>
+          <input type="range" id="sim-spd" min="0" max="400" step="5" value="120" />
+        </label>
+        <label class="sim-ctl">
+          <span class="sim-ctl-k">Vertical speed <b id="sim-vsi-v">0</b> fpm</span>
+          <input type="range" id="sim-vsi" min="-3000" max="3000" step="100" value="0" />
+        </label>
+      </div>
+      <div class="rec-row">
+        <button class="btn" type="button" id="sim-level">Wings level</button>
+        <button class="btn" type="button" id="sim-reset">Reset position</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Shared export dialog (track + waypoints), opened by the share icons. -->
+  <div id="export-popup" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-title" id="export-popup-title">Export as</div>
+      <div class="modal-actions">
+        <button class="btn" type="button" data-fmt="gpx">GPX</button>
+        <button class="btn" type="button" data-fmt="kml">KML</button>
+        <button class="btn" type="button" data-fmt="csv">CSV</button>
+      </div>
+      <button class="btn btn-sm modal-cancel" type="button">Cancel</button>
+    </div>
+  </div>
+
+  <!-- First-run safety notice (disclaimer.js). Same words as the NOTICE file. -->
+  <div id="disclaimer" class="modal" role="dialog" aria-modal="true" aria-labelledby="disclaimer-title" hidden>
+    <div class="modal-card disclaimer-card">
+      <div class="modal-title" id="disclaimer-title">Not for primary navigation</div>
+      <p>This software is a situational-awareness and training aid. It is not certified
+        avionics and must not be used as a primary means of navigation, terrain or traffic
+        avoidance, or for any decision affecting the safety of flight.</p>
+      <p>Its navigation data, terrain model and alerts may be incomplete, outdated or wrong.
+        Always use certified instruments, current official aeronautical publications, and
+        your own judgement.</p>
+      <button class="btn is-active" type="button" id="disclaimer-ok">I understand</button>
+    </div>
+  </div>
+</body>
+</html>

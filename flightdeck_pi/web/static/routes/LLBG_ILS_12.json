@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "LLBG_ILS_12",
+  "name": "LLBG ILS 12",
+  "type": "approach",
+  "airport": "LLBG",
+  "points": [
+    {
+      "ident": "AF1",
+      "lat": 32.0770325,
+      "lon": 34.7467193,
+      "altFt": 2500
+    },
+    {
+      "ident": "RW12",
+      "lat": 32.0124186,
+      "lon": 34.8703185,
+      "altFt": 103
+    }
+  ],
+  "runway": "12"
+}

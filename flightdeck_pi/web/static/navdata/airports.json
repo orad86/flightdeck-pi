@@ -1,0 +1,212 @@
+[
+ {
+  "ident": "LLAR",
+  "lat": 31.229016,
+  "lon": 35.18983,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLBG",
+  "lat": 32.010515,
+  "lon": 34.886149,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLBS",
+  "lat": 31.286313,
+  "lon": 34.722299,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLEK",
+  "lat": 31.836783,
+  "lon": 34.817047,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLES",
+  "lat": 32.440488,
+  "lon": 35.005892,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLEY",
+  "lat": 30.621606,
+  "lon": 35.203444,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLFK",
+  "lat": 32.78646,
+  "lon": 35.71774,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLHA",
+  "lat": 32.809975,
+  "lon": 35.042711,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLHB",
+  "lat": 31.242614,
+  "lon": 34.656604,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLHS",
+  "lat": 31.758165,
+  "lon": 34.722327,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLHZ",
+  "lat": 32.180426,
+  "lon": 34.832741,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLIB",
+  "lat": 32.979367,
+  "lon": 35.570512,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLKS",
+  "lat": 33.215377,
+  "lon": 35.595175,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLKZ",
+  "lat": 30.85908,
+  "lon": 34.443367,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLMG",
+  "lat": 32.59822,
+  "lon": 35.228832,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLMZ",
+  "lat": 31.326253,
+  "lon": 35.387732,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLNV",
+  "lat": 31.213235,
+  "lon": 35.019446,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLOV",
+  "lat": 29.940943,
+  "lon": 34.935358,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLPL",
+  "lat": 31.898779,
+  "lon": 34.688795,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLRD",
+  "lat": 32.66632,
+  "lon": 35.182994,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ },
+ {
+  "ident": "LLYO",
+  "lat": 29.89869600000001,
+  "lon": 35.065912,
+  "elevFt": null,
+  "type": null,
+  "freqMhz": null,
+  "country": null,
+  "kind": "airport"
+ }
+]

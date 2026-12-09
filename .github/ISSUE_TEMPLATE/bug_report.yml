@@ -1,0 +1,48 @@
+name: Bug report
+description: Something doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problem? Don't file it here: see SECURITY.md (Security tab → Report a vulnerability).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: Steps, or a short recording (`.nmea`) that shows it. Remove anything private first.
+  - type: dropdown
+    id: recording
+    attributes:
+      label: Did it affect recording or the NMEA broadcast?
+      options:
+        - "No"
+        - "Yes — recording stopped, lost data or broadcast stalled"
+        - "Not sure"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From pyproject.toml or the UI.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Setup
+      description: "e.g. Pi 5, Raspberry Pi OS Bookworm, ZED-F9P, iPad + Safari; or macOS dev server"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "`journalctl -u flightdeck-pi -n 200 --no-pager` or the dev server output."
+      render: text

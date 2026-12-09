@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "LLHA_ILS",
+  "name": "LLHA ILS",
+  "type": "approach",
+  "airport": "LLHA",
+  "points": [
+    {
+      "ident": "AF1",
+      "lat": 32.7685707,
+      "lon": 35.0618398,
+      "altFt": 1078
+    },
+    {
+      "ident": "AF2",
+      "lat": 32.8077999,
+      "lon": 35.0447869,
+      "altFt": 16
+    },
+    {
+      "ident": "AF3",
+      "lat": 32.8520352,
+      "lon": 35.025486,
+      "altFt": 809
+    },
+    {
+      "ident": "LLHA",
+      "lat": 32.8128098,
+      "lon": 35.0425928,
+      "altFt": 13
+    }
+  ]
+}

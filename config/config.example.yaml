@@ -1,0 +1,269 @@
+# =============================================================================
+# FlightDeck Pi — example configuration
+# =============================================================================
+# Copy this file to `config.yaml` and edit it for your device. `config.yaml` is
+# git-ignored (operator-owned); only this example ships in the repo.
+#
+# Every key below has a default in code, so you only need to override what you
+# care about. Each key is commented with what it does and its units.
+# Prose reference: docs/03-config-reference.md
+# =============================================================================
+
+serial:
+  # Path to the F9P's USB serial device. "auto" picks the first /dev/ttyACM*
+  # (the F9P enumerates as a CDC-ACM device), falling back to the first USB
+  # serial port found. Pin an explicit path if you have several USB serials.
+  port: auto
+  # Line speed. Over native USB (CDC-ACM) this is nominal, but pyserial still
+  # wants a value; 115200 matches the F9P's UART defaults if you wire one.
+  baud: 115200
+  # Bytes to request per read() call. Larger = fewer syscalls; 4096 is plenty.
+  read_chunk_bytes: 4096
+  # read() timeout in seconds. Short so the reader loop stays responsive to
+  # shutdown and can notice a silent receiver. (See stale_timeout_s.)
+  read_timeout_s: 0.2
+  # If no bytes arrive for this many seconds, treat the stream as stale and
+  # reconnect — covers an unplugged or wedged receiver. ADR-0001.
+  stale_timeout_s: 5
+  reconnect_backoff:
+    # First reconnect wait after a failure, in seconds.
+    initial_s: 1.0
+    # Cap on the exponential backoff, in seconds, so we keep retrying forever
+    # without hammering the USB stack.
+    max_s: 30.0
+
+broadcast:
+  # TCP port nav apps connect to. 10110 is the de-facto NMEA-0183-over-IP port.
+  tcp_port: 10110
+  # Max sentences buffered per connected client before we drop the OLDEST one
+  # (nav apps need fresh fixes, not a backlog). Each drop is counted. ADR-0004.
+  queue_size: 256
+  # Maximum simultaneous client connections; extra connections are refused.
+  max_clients: 8
+
+logging:
+  # Where logs go when the "internal" device is selected — the Pi's SD card.
+  internal_dir: /var/lib/flightdeck-pi/logs
+  # Mount point scanned for a removable "external" device (USB stick). The UI
+  # offers "external" only when something is mounted here.
+  external_mount: /media/usb
+  # Which device to use on first boot: "internal" or "external".
+  default_device: internal
+  # Auto-record on boot. True (the unattended field default) starts a recording
+  # session at startup so the appliance logs without anyone touching the UI. The
+  # UI Start/Stop opens a new session file / pauses at runtime. ADR-0005.
+  autostart: true
+  # File the runtime persists the device selection to, across reboots.
+  state_file: /var/lib/flightdeck-pi/state.json
+  # How often to fsync the open log file, in seconds. A power loss costs at
+  # most this many seconds of data. Each fsync also wears the SD card (about
+  # 43 000 per day at 2 s); see "SD-card wear" in docs/20-deployment.md.
+  fsync_interval_s: 2
+  # Emit EVT_LOGGER_BACKLOG once the unbounded raw-log queue grows past this
+  # many sentences — an early warning that the disk can't keep up (or has
+  # stalled). The queue never drops, so this is the signal to act before it
+  # eats memory. ~10k sentences is a few seconds of F9P output at full rate.
+  backlog_warn: 10000
+  # Only log to the external device when a filesystem is really mounted at
+  # external_mount. Keeps logs off the SD root when the USB stick is pulled and
+  # an empty mount folder is left behind. Leave true on the Pi. ADR-0039.
+  external_require_mount: true
+  # Lines held in memory while the disk refuses writes (USB pulled, SD failing).
+  # ~50000 lines is about 4 MB, about 1.5 h at 5 Hz. If the external device keeps
+  # failing, logging moves to the internal SD automatically; lines past this
+  # limit are counted as lost (status payload + UI), never dropped silently.
+  retry_buffer_lines: 50000
+  disk:
+    # Emit a warning event when free space on the active device drops below
+    # this percentage.
+    warn_pct: 10
+    # Emit a critical event below this percentage. Must be <= warn_pct, so the
+    # (less severe) low-disk warning always fires before the critical one — the
+    # loader rejects the config otherwise.
+    crit_pct: 2
+
+filter:
+  # Talker IDs whose sentences are rebroadcast. The F9P is multi-GNSS, so GN
+  # (combined) dominates; the constellation talkers are listed for clarity.
+  allow_talkers: [GN, GP, GA, GL, GB, GQ]
+  # Sentence types rebroadcast to nav apps. Empty list = allow all.
+  allow_sentences: [GGA, RMC, GSA, GSV, VTG, GLL]
+  # Reject any sentence whose NMEA checksum does not match. Strongly recommended.
+  strict_checksum: true
+
+web:
+  # Interface the web UI binds to. 0.0.0.0 = reachable from the hotspot subnet.
+  host: 0.0.0.0
+  # Web UI port. Reach it at http://<gateway-ip>:<port>/.
+  port: 8080
+  # How many times per second the UI is pushed a fresh status snapshot. Every tab
+  # renders on each push, so this also drives the PFD/Map animation smoothness.
+  refresh_hz: 10
+  # Host names the UI may be reached by; any other Host header is refused (blocks
+  # DNS rebinding, ADR-0036). A bare IP address is always allowed: rebinding can't
+  # produce one.
+  # "*.local" covers mDNS names (e.g. flightdeck.local); "*" disables the check.
+  allowed_hosts: [localhost, 127.0.0.1, "*.local"]
+
+hotspot:
+  # Reference values shown in the UI and used by scripts/setup-hotspot.sh.
+  # Creating the access point itself is done by that script, not the app.
+  ssid: FlightDeck-Pi
+  # Gateway IP the Pi takes on the AP subnet; also where the UI/broadcast live.
+  gateway_ip: 192.168.4.1
+
+imu_serial:
+  # Set true once a Redshift Labs RSX-UM7 is attached (FTDI FT232R USB chip).
+  # Default false: the app starts cleanly without IMU hardware present.
+  enabled: false
+  # "auto" detects the FTDI device: /dev/ttyUSB* (Linux) or
+  # /dev/cu.usbserial-* (macOS). Pin an explicit path if auto-detect picks
+  # the wrong port when multiple USB serials are present.
+  port: auto
+  baud: 115200
+  read_chunk_bytes: 4096
+  read_timeout_s: 0.2
+  stale_timeout_s: 5.0
+  # Static offset added to the reported magnetic heading before display.
+  # Use this to compensate for a consistent mounting angle or local magnetic
+  # distortion. Positive = rotate heading clockwise. The proper fix is to
+  # calibrate the UM7 magnetometer via Redshift Labs' Interface software.
+  heading_offset_deg: 0
+  reconnect_backoff:
+    initial_s: 1.0
+    max_s: 30.0
+
+imu_fusion:
+  # GPS-aided AHRS fusion for the UM7 (ADR-0008). Display-only and off the GNSS
+  # data path: a failure here only affects the IMU tile, never logging/broadcast.
+  # Default false → the horizon shows the RAW UM7 attitude (mode "UNAIDED"),
+  # exactly as before. Enable to correct the coordinated-turn and takeoff
+  # acceleration errors that make an unaided MEMS AHRS unreliable in flight.
+  # This is a situational-awareness aid, NOT a certified primary instrument; the
+  # UI mode pill (FUSED / DEGRADED / UNAIDED) tells the operator when to trust it.
+  # Requires the UM7 to also emit body gyro rates (see docs/03-config-reference).
+  enabled: false
+  # How often the IMU thread re-reads a read-only GPS snapshot (seconds).
+  gnss_refresh_interval_s: 0.2
+  # First-order low-pass time constants (s): larger = smoother but more lag.
+  attitude_tau_s: 1.0   # pull integrated gyro attitude toward the UM7 reference
+  heading_tau_s: 2.0    # pull gyro heading toward GPS course-over-ground
+  # Below this ground speed (m/s) GPS course is meaningless → fall back to the
+  # UM7 magnetic heading.
+  heading_min_speed_mps: 5.0
+  # Horizontal-acceleration trust band (m/s^2, from differentiated GPS velocity):
+  # below the threshold the UM7 attitude is fully trusted; above the envelope we
+  # ride the gyro only and flag DEGRADED; between, trust ramps down linearly.
+  maneuver_accel_threshold_mps2: 0.5
+  maneuver_accel_max_envelope_mps2: 4.0
+  # IMU sample gap (s) beyond which the filter re-seeds instead of integrating.
+  max_dt_s: 0.5
+  # Smoothing time constants for GPS-derived signals (s).
+  accel_lowpass_tau_s: 0.5    # on differentiated horizontal acceleration
+  vspeed_lowpass_tau_s: 1.0   # on advisory vertical speed (GGA-diff)
+  # Vertical acceleration is a 2nd derivative of altitude (noisier), so it gets
+  # the most smoothing. It feeds the maneuver-trust gate (load factor / pull-ups),
+  # not the roll/pitch correction.
+  vaccel_lowpass_tau_s: 1.5
+  # GPS fix gap (s) beyond which acceleration differentiation re-seeds.
+  kin_dt_max_s: 3.0
+  # Strategy A (ADR-0008): subtract the GPS kinematic acceleration from the UM7
+  # accelerometer to recover the true gravity direction, correcting roll/pitch
+  # *through* a coordinated turn instead of only riding the gyro. This is the
+  # intended IN-FLIGHT mode (an aircraft banks, so the accelerometer under-reads
+  # bank in a turn). Needs the UM7 to emit the $PCHRS accelerometer packet.
+  # Off by default until validated on a real flight capture.
+  # WARNING: do NOT enable on a ground vehicle — a car corners flat, so this
+  # injects false bank (Strategy B / leaving fusion off is correct there).
+  gravity_recovery_enabled: false
+  # Reject a recovery whose recovered gravity magnitude strays more than this
+  # fraction from 1 g (high jerk / bad GPS-IMU time-sync) and fall back to gyro.
+  gravity_recovery_max_g_dev: 0.35
+  # Reserved for Phase C (auto-learn magnetic declination); no effect in v1.
+  auto_declination_enabled: false
+
+imu_logging:
+  # "unified": raw $PCHR sentences are written into the same .nmea file as
+  #   GPS data. Standard NMEA readers ignore unknown proprietary sentences.
+  # "separate": $PCHR sentences go to a .pchr file with the same name as the
+  #   session's .nmea file.
+  # This is only the default: the Status pane's "IMU log" selector changes it at
+  # runtime, and that choice is saved in logging.state_file and wins on reboot.
+  mode: unified
+
+adsb:
+  # ADS-B traffic from an RTL-SDR + dump1090 (RTL2832U dongle). Display-only:
+  # it drives the Status "ADS-B" box and the TCAS-style map traffic; it is NOT
+  # logged and never touches the recording data path (ADR-0007).
+  # On the Pi, run `sudo scripts/setup-adsb.sh` (installs dump1090 + a localhost
+  # JSON server on :8081), then set this to true.
+  enabled: false
+  # Where dump1090's aircraft.json is served. Default localhost: the SDR +
+  # dump1090 run on the Pi itself. Point host elsewhere for a networked feed.
+  host: 127.0.0.1
+  # 8081, not dump1090's usual 8080 — the datalogger web UI owns 8080. The
+  # setup script serves dump1090's JSON on 8081 to avoid the clash.
+  port: 8081
+  path: /data/aircraft.json
+  # How often to poll the snapshot (seconds) and the per-request HTTP timeout.
+  poll_interval_s: 1.0
+  request_timeout_s: 2.0
+  # After this long without a successful poll, the UI marks ADS-B disconnected
+  # and hides its box.
+  stale_timeout_s: 5.0
+  # Cap on aircraft kept per snapshot (freshest first) to bound UI work.
+  max_aircraft: 100
+
+nav:
+  # Navigation guidance options — OBS (VOR-style radial) + approach modes and the
+  # CDI needle sensitivity. Display/web-layer only; never on the recording path.
+  # Feature flags gate the UI command path (set false to hide a mode).
+  obs_enabled: true
+  approach_enabled: true
+  # Angular CDI/glideslope full-scale deflections (degrees), ported from the old
+  # FMS: full-scale linear deviation = distance * tan(angle), so the needle
+  # tightens with range like a real VOR/ILS. vor drives OBS; ils_loc/ils_gs drive
+  # approach mode (localizer + glideslope).
+  vor_fullscale_deg: 10.0
+  ils_loc_fullscale_deg: 5.0
+  ils_gs_fullscale_deg: 0.7
+  # Clamp the computed full-scale so the needle neither collapses directly over
+  # the station (min) nor grows absurd far out (max), nautical miles.
+  cdi_min_nm: 0.10
+  cdi_max_nm: 5.0
+
+modes:
+  # Operating modes (ADR-0014): Live / Simulator / Playback, switchable at runtime
+  # from the Status tab. Simulator and Playback are UI-only — they pause the live
+  # readers and drive the display directly, never logging or broadcasting — so
+  # leaving this enabled is safe on a field unit.
+  enabled: true
+  # Mode the app boots into. "live" is the field default.
+  default: live  # live | simulator | playback
+  simulator:
+    # Where the simulated aircraft starts; the operator hand-flies from there.
+    start_lat: 32.0
+    start_lon: 34.9
+    start_alt_ft: 1000.0
+    start_heading_deg: 90.0
+    start_speed_kn: 120.0
+    # How often the engine steps motion and emits a synthetic fix (Hz).
+    rate_hz: 5.0
+    # Default turn rate the heading keys command (deg/s; 3 = standard rate).
+    turn_rate_dps: 3.0
+    # Optional wind (direction it blows FROM, knots). 0 speed = calm, so GPS
+    # track equals IMU heading; a non-zero wind separates them for CDI testing.
+    wind_dir_deg: 0.0
+    wind_speed_kn: 0.0
+  playback:
+    # Replay is paced by the UTC time in GGA/RMC (logs carry no wall clock).
+    # Clamp a long inter-line gap (a recording pause or midnight wrap) so replay
+    # never stalls, seconds.
+    max_gap_s: 5.0
+    # Initial play-bar speed multiplier.
+    default_speed: 1.0
+    # When replaying a GPS-only recording (no $PCHRA), synthesize a display-only
+    # attitude from successive GPS fixes (coordinated-turn model) so the PFD horizon
+    # animates. It is tagged SYNTHETIC in the UI — an estimate, not a measurement.
+    # A recording that already carries IMU is replayed as-is. (ADR-0031.)
+    synth_imu: true
