@@ -27,7 +27,7 @@ dependencies = [
     "pyserial==3.5",            # USB serial read from the u-blox F9P
     "PyYAML==6.0.2",            # config file loading
     "fastapi==0.115.6",         # web API + WebSocket (off the data path)
-    "uvicorn[standard]==0.34.0", # ASGI server that runs FastAPI
+    "uvicorn[standard]==0.55.0", # ASGI server that runs FastAPI
 ]
 
 [project.optional-dependencies]
